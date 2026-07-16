@@ -1,7 +1,6 @@
 import http, { IncomingMessage, Server, ServerResponse } from "http";
 import config from "./config";
-import addRoutes, { routes, RouteHandler } from "./helpers/RouteHandler";
-import sendJson from "./helpers/sendJSON";
+import { routes, RouteHandler } from "./helpers/RouteHandler";
 import "./routes";
 import findDynamicRoute from "./helpers/daynamicRouteHandeler";
 
@@ -17,20 +16,22 @@ const server: Server = http.createServer(
 
     if (handler) {
       handler(req, res);
-    } 
-    else if (findDynamicRoute(method, path)){
+    } else {
       const match = findDynamicRoute(method, path);
-      (req as any).params = match?.params;
-    }
-    else {
-      res.writeHead(200, { "content-type": "application/json" });
-      res.end(
-        JSON.stringify({
-          success: false,
-          message: "Route not found!",
-          path,
-        }),
-      );
+
+      if (match) {
+        (req as any).params = match.params;
+        match.handler(req, res);
+      } else {
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(
+          JSON.stringify({
+            success: false,
+            message: "Route not found!",
+            path,
+          }),
+        );
+      }
     }
 
     // health route
